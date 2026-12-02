@@ -36,7 +36,7 @@ svg { width: 19px; height: 19px; stroke: currentColor; stroke-width: 1.7; fill: 
 }
 .outline:hover,.icon-button:not(:disabled):hover { background: #223047; border-color: #4a697d }
 .icon-button { min-width: 44px; padding: 0 }
-.icon-button[aria-pressed="false"] svg { opacity: .48 }
+#sound[aria-pressed="false"] svg { opacity: .48 }
 .cabinet { border: 1px solid #2c3c55; border-radius: 19px; overflow: hidden; background: #101725; box-shadow: 0 20px 55px #0007 }
 .hud { display: grid; grid-template-columns: 1fr 1fr 1fr; padding: 12px 18px; border-bottom: 1px solid var(--line); align-items: start }
 .hud > div { display: grid; gap: 4px }
@@ -84,7 +84,7 @@ input { min-width: 0; width: 100%; border: 1px solid #465972; border-radius: 8px
 .touch-controls button { display: grid; place-items: center; min-height: 47px; border-radius: 10px; touch-action: none; user-select: none; border: 1px solid #324861; background: #152238; color: #a4fff1 }
 .touch-controls button.active { background: #2a5866 }
 .touch-controls svg { width: 23px; height: 23px }
-.shell:has(.touch-controls:not([hidden])) .board { height: clamp(285px, 52svh, 520px) }
+.shell:has(:where(.touch-controls:not([hidden]))) .board { height: clamp(285px, 52svh, 520px) }
 .footer { display: flex; justify-content: space-between; align-items: center; min-height: 49px; color: var(--muted); font-size: .875rem }
 .footer b { margin-left: 8px; color: #e0edff; font-family: var(--mono) }
 .footer button { padding-left: 4px }
@@ -120,3 +120,112 @@ input { min-width: 0; width: 100%; border: 1px solid #465972; border-radius: 8px
   #ranking svg { display: none }
 }
 @media (prefers-reduced-motion: reduce) { .flash.hit { animation: none } }
+
+/* Fill the available viewport even when the browser keeps its navigation bars. */
+.fills-viewport .shell {
+  height: 100dvh;
+  width: min(100%, 1100px);
+  padding-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right));
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.fills-viewport .cabinet {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+}
+.fills-viewport .shell .board {
+  height: auto;
+  min-height: 0;
+}
+.fills-viewport .top { margin-bottom: 8px }
+.fills-viewport .footer { min-height: 44px }
+.cabinet > .touch-controls { margin: 0; padding: 6px 9px 9px; border-top: 1px solid var(--line) }
+.overlay { align-items: safe center }
+
+@media (max-width: 380px) {
+  #ranking { white-space: nowrap; padding-inline: 7px }
+  #ranking svg { display: none }
+  .top-actions { gap: 3px }
+}
+@media (max-width: 312px) {
+  .brand { font-size: 13px }
+  .brand .mark { width: 24px; height: 24px }
+  .top-actions .icon-button { min-width: 40px }
+}
+
+@media (orientation: landscape) and (max-height: 670px) {
+  .shell,
+  .fills-viewport .shell {
+    width: min(100%, 1120px);
+    height: 100dvh;
+    padding: max(3px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(3px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .top, .fills-viewport .top { margin-bottom: 4px }
+  .footer { min-height: 36px }
+  .fills-viewport .footer { min-height: 36px }
+  .footer .text-button { min-height: 36px }
+  .cabinet,
+  .fills-viewport .cabinet {
+    display: grid;
+    grid-template: minmax(0, 1fr) auto / clamp(86px, 14vw, 138px) minmax(0, 1fr) clamp(124px, 19vw, 166px);
+    border-radius: 13px;
+  }
+  .hud {
+    grid-area: 1 / 1 / 3 / 2;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: clamp(11px, 5dvh, 24px);
+    padding: 8px 10px;
+    border: 0;
+    border-right: 1px solid var(--line);
+  }
+  .hud > div { justify-items: start }
+  .time progress { width: min(100%, 78px) }
+  .hud strong { font-size: clamp(20px, 3.6vw, 27px) }
+  .lives i { width: 11px; height: 11px }
+  .shell .cabinet .board {
+    grid-area: 1 / 2 / 3 / 3;
+    height: auto;
+    min-height: 0;
+  }
+  .controlbar {
+    grid-area: 1 / 3 / 2 / 4;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 2px;
+    min-height: 0;
+    padding: 4px 7px;
+    border: 0;
+    border-left: 1px solid var(--line);
+  }
+  .control-hint { font-size: .8125rem }
+  .control-actions { flex-wrap: wrap; gap: 2px }
+  .control-actions .text-button { padding: 0 4px }
+  .cabinet > .touch-controls {
+    grid-area: 2 / 3 / 3 / 4;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(2, auto);
+    gap: 3px;
+    padding: 4px;
+    border-top: 0;
+    border-left: 1px solid var(--line);
+  }
+  .touch-controls button { min-height: clamp(34px, 13dvh, 47px); padding: 0 }
+  .touch-controls [data-dir="up"] { grid-area: 1 / 2 }
+  .touch-controls [data-dir="left"] { grid-area: 2 / 1 }
+  .touch-controls [data-dir="down"] { grid-area: 2 / 2 }
+  .touch-controls [data-dir="right"] { grid-area: 2 / 3 }
+  .overlay { padding: 5px; }
+  .panel { padding: 8px 3px }
+  .tag { margin-bottom: 7px; padding-block: 3px }
+  h1 { font-size: clamp(33px, 15dvh, 69px) }
+  h1.compact { font-size: clamp(24px, 9dvh, 40px) }
+  #intro { margin: 8px 0; line-height: 1.4 }
+  .primary { min-height: 44px }
+  #submit-score { margin-top: 6px; padding: 6px }
+}

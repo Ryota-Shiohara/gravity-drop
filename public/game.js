@@ -8,6 +8,7 @@ const fingers = new Map()
 const keys = new Set()
 const trail = []
 const mobile = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0
+const landscape = matchMedia('(orientation: landscape)')
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
 const orientationEvent = window.DeviceOrientationEvent
 const directionForKey = new Map([
@@ -31,6 +32,10 @@ let displayWidth = 0
 let displayHeight = 0
 let pixelRatio = 1
 let bumpAt = -Infinity
+let allowPortrait = false
+let autoFullscreen = true
+let fillsViewport = false
+let wasFullscreen = false
 
 function readLocal(key) {
   try { return localStorage.getItem(key) } catch { return null }
@@ -124,15 +129,83 @@ function showScreen(next, focus = true) {
   if (focus && (paused || over)) $('primary').focus({ preventScroll: true })
 }
 
+function needsLandscape() {
+  return mobile && !landscape.matches && !allowPortrait
+}
+
+function fullscreenElement() {
+  return document.fullscreenElement || document.webkitFullscreenElement
+}
+
+function syncFullscreen() {
+  const active = Boolean(fullscreenElement())
+  if (!active && wasFullscreen) {
+    fillsViewport = false
+    autoFullscreen = false
+  }
+  wasFullscreen = active
+  document.documentElement.classList.toggle('fills-viewport', fillsViewport)
+  const pressed = active || fillsViewport
+  const supported = document.fullscreenEnabled || document.webkitFullscreenEnabled
+  const label = pressed ? (active ? '全画面表示を終了' : 'ゲーム表示を元に戻す')
+    : (supported ? '全画面表示' : '画面に合わせる')
+  $('fullscreen').setAttribute('aria-label', label)
+  $('fullscreen').setAttribute('title', label)
+  $('fullscreen').setAttribute('aria-pressed', String(pressed))
+  $('fullscreen-icon').setAttribute('d', pressed
+    ? 'M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5'
+    : 'M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5')
+}
+
+async function enterFullscreen() {
+  const root = document.documentElement
+  fillsViewport = true
+  syncFullscreen()
+  try {
+    if (!fullscreenElement() && document.fullscreenEnabled && root.requestFullscreen) {
+      await root.requestFullscreen({ navigationUI: 'hide' })
+    } else if (!fullscreenElement() && document.webkitFullscreenEnabled && root.webkitRequestFullscreen) {
+      await root.webkitRequestFullscreen()
+    }
+    const orientation = window.screen.orientation
+    if (mobile && fullscreenElement() && orientation?.lock) {
+      await Promise.race([
+        orientation.lock('landscape'),
+        new Promise(resolve => setTimeout(resolve, 500)),
+      ])
+    }
+  } catch { /* Browsers can keep their navigation bars or require manual rotation. */ }
+  syncFullscreen()
+}
+
+async function toggleFullscreen() {
+  if (!fillsViewport && !fullscreenElement()) {
+    autoFullscreen = true
+    await enterFullscreen()
+    return
+  }
+  autoFullscreen = false
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen()
+    else if (document.webkitFullscreenElement) await document.webkitExitFullscreen()
+  } catch { /* Reflect the browser's actual fullscreen state below. */ }
+  fillsViewport = false
+  syncFullscreen()
+}
+
 function syncControls() {
   if (screen === 'title' || screen === 'starting') {
-    $('intro').innerHTML = mode === 'tilt' || mode === 'pending'
-      ? '画面を真上に向け、スマホを水平に。<br>傾けて、光る球を穴へ。'
+    $('intro').innerHTML = mobile
+      ? 'スマホを横向きに。<br>光る球を穴へ導こう。'
       : '光る球を穴へ。<br>どこまで深く潜れる？'
   } else if (screen === 'paused') {
-    $('intro').textContent = mode === 'tilt'
-      ? '画面を真上に向け、スマホを水平に持って再開してください。'
-      : '準備ができたら再開してください。'
+    const rotate = needsLandscape()
+    $('primary').textContent = rotate ? '縦向きで続ける' : '再開'
+    $('pause').disabled = rotate
+    $('intro').textContent = rotate
+      ? 'スマホを横向きにすると「再開」できます。'
+      : mode === 'tilt' ? '画面を真上に向け、スマホを水平に持って再開してください。'
+        : '準備ができたら再開してください。'
   }
   $('input-mode').hidden = !mobile || screen === 'starting'
   $('input-mode').textContent = mode === 'touch' ? '傾き操作' : 'タッチ操作'
@@ -182,9 +255,11 @@ async function rankedTicket() {
 
 async function startRun() {
   unlockSound()
+  allowPortrait = false
   showScreen('starting')
   const sensor = mode === 'pending' ? enableTilt() : Promise.resolve(mode === 'tilt')
-  const [available, record] = await Promise.all([sensor, rankedTicket()])
+  const display = mobile && autoFullscreen && !fillsViewport ? enterFullscreen() : null
+  const [available, record] = await Promise.all([sensor, rankedTicket(), display])
   if (mode === 'pending') mode = available ? 'tilt' : 'touch'
   ticket = record
   const seed = record?.seed ?? crypto.getRandomValues(new Uint32Array(1))[0]
@@ -193,13 +268,14 @@ async function startRun() {
   inputs = []
   accumulator = 0
   showScreen('playing')
-  if (document.hidden || $('rank-dialog').open || $('help-dialog').open) pause(false)
+  if (document.hidden || $('rank-dialog').open || $('help-dialog').open || needsLandscape()) pause(false)
 }
 
 function pause(focus = true) {
   if (screen === 'playing') showScreen('paused', focus)
 }
 function resume() {
+  if (needsLandscape()) return
   unlockSound()
   accumulator = 0
   showScreen('playing')
@@ -517,13 +593,23 @@ $('submit-score').addEventListener('submit', async event => {
 })
 
 $('primary').addEventListener('click', () => {
-  if (screen === 'paused') resume()
-  else if (screen === 'title' || screen === 'over') startRun()
+  if (screen === 'paused') {
+    if (needsLandscape()) allowPortrait = true
+    resume()
+  } else if (screen === 'title' || screen === 'over') startRun()
 })
 $('secondary').addEventListener('click', () => {
   run = createRun(20320)
   trail.length = 0
   showScreen('title')
+})
+$('fullscreen').addEventListener('click', toggleFullscreen)
+document.addEventListener('fullscreenchange', syncFullscreen)
+document.addEventListener('webkitfullscreenchange', syncFullscreen)
+landscape.addEventListener('change', () => {
+  clearInput()
+  if (needsLandscape() && screen === 'playing') pause(false)
+  else if (screen === 'paused') syncControls()
 })
 $('pause').addEventListener('click', () => screen === 'paused' ? resume() : pause())
 $('sound').addEventListener('click', () => {
@@ -595,5 +681,6 @@ document.addEventListener('visibilitychange', () => {
 const best = Number(readLocal('gravity-best'))
 $('best').textContent = best ? best + ' 階層' : '—'
 syncSound()
+syncFullscreen()
 showScreen('title', false)
 requestAnimationFrame(frame)

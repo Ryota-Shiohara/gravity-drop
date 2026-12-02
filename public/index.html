@@ -14,6 +14,7 @@
     <header class="top">
       <a class="brand" href="/" aria-label="GRAVITY DROP ホーム"><span class="mark" aria-hidden="true"><i></i></span><span>GRAVITY<span class="brand-accent"> DROP</span></span></a>
       <div class="top-actions">
+        <button id="fullscreen" class="icon-button" type="button" aria-label="全画面表示" title="全画面表示" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="fullscreen-icon" d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
         <button id="sound" class="icon-button" type="button" aria-label="効果音をオフ" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z M16 9a4 4 0 0 1 0 6m2.5-8.5a7.5 7.5 0 0 1 0 11"/></svg></button>
         <button id="ranking" class="outline" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v6a5 5 0 0 1-10 0zm0 2H4v2a3 3 0 0 0 3 3m10-5h3v2a3 3 0 0 1-3 3m-5 4v5m-4 0h8"/></svg>ランキング</button>
       </div>
@@ -51,13 +52,13 @@
           <button id="pause" type="button" class="icon-button" aria-label="一時停止" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path id="pause-icon" d="M9 6v12m6-12v12"/></svg></button>
         </div>
       </div>
+      <div id="touch-controls" class="touch-controls" hidden aria-label="方向ボタン">
+        <button type="button" data-dir="left" aria-label="左"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+        <button type="button" data-dir="up" aria-label="上"><svg viewBox="0 0 24 24"><path d="m5 15 7-7 7 7"/></svg></button>
+        <button type="button" data-dir="down" aria-label="下"><svg viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></svg></button>
+        <button type="button" data-dir="right" aria-label="右"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+      </div>
     </section>
-    <div id="touch-controls" class="touch-controls" hidden aria-label="方向ボタン">
-      <button type="button" data-dir="left" aria-label="左"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
-      <button type="button" data-dir="up" aria-label="上"><svg viewBox="0 0 24 24"><path d="m5 15 7-7 7 7"/></svg></button>
-      <button type="button" data-dir="down" aria-label="下"><svg viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></svg></button>
-      <button type="button" data-dir="right" aria-label="右"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
-    </div>
     <footer class="footer"><button id="help" type="button" class="text-button">遊び方</button><span>自己ベスト <b id="best">—</b></span></footer>
   </main>
 
@@ -72,7 +73,7 @@
     <ul class="instructions">
       <li><span class="legend goal"></span><div><strong>紫の穴を目指す</strong><p>玉が穴の中心に入ると、次の階層へ進みます。</p></div></li>
       <li><span class="legend hazard"></span><div><strong>赤い障害物を避ける</strong><p>障害物への接触や時間切れでシールドが1つ減ります。3つ失うと終了です。</p></div></li>
-      <li><span class="legend ball"></span><div><strong>傾ける・タッチ・キーボード</strong><p>画面を真上に向けてスマホを水平に持ち、玉を転がしたい方向へ傾けます。傾きを使えないときは画面の方向ボタンで遊べます。PCは矢印キーか WASD で操作できます。</p></div></li>
+      <li><span class="legend ball"></span><div><strong>傾ける・タッチ・キーボード</strong><p>スマホを横向きに持ち、画面を上に向けて玉を転がしたい方向へ傾けます。方向ボタンや PC の矢印キー・WASD でも操作できます。右上の全画面ボタンで表示を切り替えられます。</p></div></li>
     </ul>
   </dialog>
 </body>
