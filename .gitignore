@@ -1,0 +1,3 @@
+dist/
+.gravity-drop.sqlite*
+node_modules/
