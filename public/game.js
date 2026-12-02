@@ -1,4 +1,5 @@
-import { WIDTH, HEIGHT, RADIUS, STEP, INPUT_MAX, MAX_RANKED_TICKS, advance, clamp, createRun, hazardX } from './physics.js'
+import { WIDTH, HEIGHT, RADIUS, STEP, INPUT_MAX, MAX_RANKED_TICKS, advance, createRun, hazardX } from './physics.js'
+import { tiltInput } from './tilt.js'
 
 const $ = id => document.getElementById(id)
 const canvas = $('arena')
@@ -20,8 +21,6 @@ let run = createRun(20320)
 let ticket = null
 let inputs = []
 let sample = null
-let center = null
-let captureTilt = false
 let pendingSensor = null
 let audio
 let muted = readLocal('gravity-muted') === 'true'
@@ -108,11 +107,9 @@ function showScreen(next, focus = true) {
   heading.classList.toggle('compact', !title && !starting)
   if (title || starting) {
     heading.innerHTML = 'GRAVITY<br><em>DROP</em>'
-    $('intro').innerHTML = 'スマホを傾けて、光る球を穴へ。<br>どこまで深く潜れる？'
     $('primary').textContent = starting ? '準備中…' : 'プレイ開始'
   } else if (paused) {
     heading.textContent = '一時停止'
-    $('intro').textContent = mode === 'tilt' ? 'スマホを自然に構えてから再開してください。' : '準備ができたら再開してください。'
     $('primary').textContent = '再開'
   } else if (over) {
     heading.textContent = '潜行終了'
@@ -128,6 +125,15 @@ function showScreen(next, focus = true) {
 }
 
 function syncControls() {
+  if (screen === 'title' || screen === 'starting') {
+    $('intro').innerHTML = mode === 'tilt' || mode === 'pending'
+      ? '画面を真上に向け、スマホを水平に。<br>傾けて、光る球を穴へ。'
+      : '光る球を穴へ。<br>どこまで深く潜れる？'
+  } else if (screen === 'paused') {
+    $('intro').textContent = mode === 'tilt'
+      ? '画面を真上に向け、スマホを水平に持って再開してください。'
+      : '準備ができたら再開してください。'
+  }
   $('input-mode').hidden = !mobile || screen === 'starting'
   $('input-mode').textContent = mode === 'touch' ? '傾き操作' : 'タッチ操作'
   $('touch-controls').hidden = mode !== 'touch' || !['playing', 'paused'].includes(screen)
@@ -140,21 +146,9 @@ function clearInput() {
   for (const button of fingers.values()) button.classList.remove('active')
   fingers.clear()
 }
-function resetCenter() {
-  center = sample
-  captureTilt = true
-}
-function angleDelta(value, baseline) {
-  return ((value - baseline + 540) % 360) - 180
-}
 window.addEventListener('deviceorientation', event => {
   if (!Number.isFinite(event.beta) || !Number.isFinite(event.gamma)) return
-  const angle = screenOrientation()
-  sample = { beta: event.beta, gamma: event.gamma, angle }
-  if (!center || center.angle !== angle || captureTilt) {
-    center = sample
-    captureTilt = false
-  }
+  sample = { beta: event.beta, gamma: event.gamma }
   pendingSensor?.()
 })
 function screenOrientation() {
@@ -174,9 +168,7 @@ async function enableTilt() {
     })
     pendingSensor = null
   }
-  if (!sample) return false
-  resetCenter()
-  return true
+  return sample !== null
 }
 
 async function rankedTicket() {
@@ -194,7 +186,6 @@ async function startRun() {
   const sensor = mode === 'pending' ? enableTilt() : Promise.resolve(mode === 'tilt')
   const [available, record] = await Promise.all([sensor, rankedTicket()])
   if (mode === 'pending') mode = available ? 'tilt' : 'touch'
-  if (mode === 'tilt') resetCenter()
   ticket = record
   const seed = record?.seed ?? crypto.getRandomValues(new Uint32Array(1))[0]
   run = createRun(seed)
@@ -210,7 +201,6 @@ function pause(focus = true) {
 }
 function resume() {
   unlockSound()
-  if (mode === 'tilt') resetCenter()
   accumulator = 0
   showScreen('playing')
 }
@@ -229,14 +219,8 @@ function inputVector() {
   if (active.size) {
     x = Number(active.has('right')) - Number(active.has('left'))
     y = Number(active.has('down')) - Number(active.has('up'))
-  } else if (mode === 'tilt' && sample && center) {
-    const gx = angleDelta(sample.gamma, center.gamma)
-    const gy = angleDelta(sample.beta, center.beta)
-    const angle = sample.angle * Math.PI / 180
-    const rotateX = gx * Math.cos(angle) + gy * Math.sin(angle)
-    const rotateY = -gx * Math.sin(angle) + gy * Math.cos(angle)
-    x = clamp(rotateX / 24, -1, 1)
-    y = clamp(rotateY / 24, -1, 1)
+  } else if (mode === 'tilt' && sample) {
+    return tiltInput(sample.beta, sample.gamma, screenOrientation())
   }
   return [Math.round(x * INPUT_MAX), Math.round(y * INPUT_MAX)]
 }
@@ -565,7 +549,6 @@ $('input-mode').addEventListener('click', async () => {
     mode = 'touch'
   }
   $('notice').textContent = ''
-  if (screen === 'paused') $('intro').textContent = mode === 'tilt' ? 'スマホを自然に構えてから再開してください。' : '準備ができたら再開してください。'
   syncControls()
 })
 $('ranking').addEventListener('click', showRanking)

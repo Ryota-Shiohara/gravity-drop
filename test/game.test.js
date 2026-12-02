@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { DatabaseSync } from 'node:sqlite'
 import { readFileSync } from 'node:fs'
 import { WIDTH, RADIUS, advance, clamp, createRun, makeFloor, replay } from '../public/physics.js'
+import { tiltInput } from '../public/tilt.js'
 import { handleRequest } from '../worker/index.js'
 
 const migration = readFileSync(new URL('../drizzle/0000_runs.sql', import.meta.url), 'utf8')
@@ -121,4 +122,21 @@ test('ranking verifies a completed replay, persists it, and is retry-safe', asyn
   } finally {
     sqlite.close()
   }
+})
+
+
+test('tilt is neutral face-up and points toward the lowered edge in portrait and landscape', () => {
+  for (const angle of [0, 90, 180, 270, -90]) {
+    assert.deepEqual(tiltInput(0, 0, angle), [0, 0])
+    assert.deepEqual(tiltInput(1, -1, angle), [0, 0])
+  }
+  assert.deepEqual(tiltInput(24, 0, 0), [0, 7])
+  assert.deepEqual(tiltInput(-24, 0, 0), [0, -7])
+  assert.deepEqual(tiltInput(0, 24, 0), [7, 0])
+  assert.deepEqual(tiltInput(0, -24, 0), [-7, 0])
+  assert.deepEqual(tiltInput(0, 24, 90), [0, -7])
+  assert.deepEqual(tiltInput(24, 0, 90), [7, 0])
+  assert.deepEqual(tiltInput(24, 0, 180), [0, -7])
+  assert.deepEqual(tiltInput(24, 0, 270), [-7, 0])
+  assert.ok(tiltInput(0, 12, 0)[0] > 0 && tiltInput(0, 12, 0)[0] < 7)
 })

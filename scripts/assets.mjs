@@ -6,6 +6,7 @@ export async function loadAssets() {
     'style.css': 'text/css',
     'game.js': 'text/javascript',
     'physics.js': 'text/javascript',
+    'tilt.js': 'text/javascript',
   }
   const entries = await Promise.all(Object.entries(files).map(async ([name, type]) => {
     const contents = await readFile(new URL('../public/' + name, import.meta.url), 'utf8')
