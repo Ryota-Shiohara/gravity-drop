@@ -89,7 +89,7 @@ export async function handleRequest(request, env, assets) {
   return new Response(request.method === 'HEAD' ? null : content, {
     headers: {
       'Content-Type': type,
-      'Cache-Control': 'no-cache',
+      'Cache-Control': type.startsWith('text/html') ? 'no-store' : 'no-cache',
       'X-Content-Type-Options': 'nosniff',
       'Permissions-Policy': 'accelerometer=(self), gyroscope=(self)',
       'Content-Security-Policy': "default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'",
